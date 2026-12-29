@@ -1,5 +1,19 @@
+# Environment variables
 .env
+
+# Python cache
 __pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# ML models
 ml/saved_models/*
+
+# Datasets
 datasets/*.csv
+
+# Flask instance
 instance/
