@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}{{ 'Consumer record' if cid else 'Add consumer' }}{% endblock %}{% block description %}Consumer details, consumption history and analysis.{% endblock %}{% block content %}
+{% if cid %}<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><div class="me-auto"><h1 class="mb-1">{{ row.consumer_no }}</h1><span class="tag">{{ row.status }}</span> {{ row.category }}{% if row.location != 'Not provided' %}, {{ row.location }}{% endif %}</div>
+<div class="btn-group"><a class="btn btn-primary" href="{{ url_for('reports.consumer_report', cid=cid, kind='pdf') }}">PDF report</a><a class="btn btn-outline-secondary" href="{{ url_for('reports.consumer_report', cid=cid, kind='csv') }}">CSV</a><a class="btn btn-outline-secondary" href="{{ url_for('reports.consumer_report', cid=cid, kind='xlsx') }}">Excel</a></div></div>
+<nav class="tabs" aria-label="On this page"><a href="#score">Score</a><a href="#usage">Usage</a><a href="#anomalies">Anomalies</a><a href="#cases">Case</a></nav><div id="score"></div>{% include "history.html" %}<details class="panel mt-3"><summary>Edit consumer details</summary>{% include "consumer_form.html" %}</details>
+{% else %}<h1>Add consumer</h1><div class="panel narrow p-0">{% include "consumer_form.html" %}</div>{% endif %}
+{% endblock %}

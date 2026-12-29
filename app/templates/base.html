@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Page{% endblock %} | PowerGuard</title>
+<meta name="description" content="{% block description %}Electricity consumption monitoring portal for authorised staff.{% endblock %}"><link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}">
+<link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='vendor/fonts.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet"></head><body class="{{ 'app' if session.uid else 'guest' }}">
+<header class="navbar navbar-expand-lg"><div class="container">
+<a class="navbar-brand fw-bold" href="{{ url_for('main.dashboard') }}"><img src="{{ url_for('static', filename='images/favicon.svg') }}" alt="" width="36" height="36"><span>PowerGuard<small>Theft detection</small></span></a>
+{% if session.uid %}<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Open menu"><span class="navbar-toggler-icon"></span></button>
+<nav class="collapse navbar-collapse" id="menu"><div class="navbar-nav ms-auto gap-lg-3">
+{% for ep, label in [('main.dashboard','Dashboard'),('data.upload','Upload'),('main.suspect_list','Consumers'),('alerts.index','Alerts'),('main.analytics_page','Analytics'),('main.report_list','Reports'),('main.help_page','Help')] %}{% if ep != 'data.upload' or session.role == 'admin' %}<a class="nav-link {{ 'active' if request.endpoint == ep }}" href="{{ url_for(ep) }}">{{ label }}</a>{% endif %}{% endfor %}
+<div class="navbar-nav side-end"><a class="nav-link" href="{{ url_for('auth.account') }}">Change password</a><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary mt-1">Sign out</button></form></div></div></nav>{% endif %}</div></header>
+<main class="container py-4">{% if request.endpoint != 'auth.login' %}{% for kind, m in get_flashed_messages(with_categories=true) %}<div class="alert alert-{{ 'success' if kind == 'success' else 'danger' }}" role="alert">{{ m }}</div>{% endfor %}{% endif %}
+{% block content %}{% endblock %}</main><footer class="container py-3 small border-top d-flex flex-wrap gap-3"><span class="me-auto">© {{ year }} PowerGuard</span>
+<a href="{{ url_for('main.legal', page='privacy') }}">Privacy policy</a><a href="{{ url_for('main.legal', page='terms') }}">Terms and conditions</a></footer>
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script>
+const path = location.pathname;
+if (["/suspects","/consumers","/alerts","/reports"].includes(path)) sessionStorage.setItem("list", path + location.search);
+else if (/^\/(consumers|alerts)\/\d+$/.test(path) && sessionStorage.getItem("list")) { const a = document.createElement("a");
+  a.href = sessionStorage.getItem("list"); a.textContent = "← Back to list"; a.className = "d-inline-block mb-2"; document.querySelector("main").prepend(a); }
+for (const f of document.querySelectorAll("form[method=post]")) f.addEventListener("submit", e => { if (e.defaultPrevented) return;
+  const b = e.submitter || f.querySelector("button"); if (!b) return;
+  setTimeout(() => { for (const x of f.querySelectorAll("button")) x.disabled = true; b.insertAdjacentHTML("afterbegin", '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>'); }, 0); });
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+for (const t of document.querySelectorAll("table")) { const heads = [...t.rows[0].cells];
+  if (!heads.every(c => c.tagName === "TH")) continue; t.classList.add("stack");
+  for (const r of [...t.rows].slice(1)) [...r.cells].forEach((c, i) => c.dataset.label = heads[i].textContent); }
+</script></body></html>

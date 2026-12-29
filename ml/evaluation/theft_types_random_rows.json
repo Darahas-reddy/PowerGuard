@@ -1,0 +1,38 @@
+{
+  "rows": 560655,
+  "classes": [
+    "Normal",
+    "Theft1",
+    "Theft2",
+    "Theft3",
+    "Theft4",
+    "Theft5",
+    "Theft6"
+  ],
+  "random_rows/random_forest": {
+    "accuracy": 0.8094050708546254,
+    "macro_f1": 0.7168357972481015,
+    "f1_per_class": {
+      "Normal": 0.92,
+      "Theft1": 0.64,
+      "Theft2": 1.0,
+      "Theft3": 0.58,
+      "Theft4": 0.85,
+      "Theft5": 0.94,
+      "Theft6": 0.1
+    }
+  },
+  "random_rows/xgboost": {
+    "accuracy": 0.8521960920708814,
+    "macro_f1": 0.6854117222911916,
+    "f1_per_class": {
+      "Normal": 0.96,
+      "Theft1": 0.61,
+      "Theft2": 1.0,
+      "Theft3": 0.44,
+      "Theft4": 0.83,
+      "Theft5": 0.94,
+      "Theft6": 0.01
+    }
+  }
+}

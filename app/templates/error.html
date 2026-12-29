@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block title %}{{ heading }}{% endblock %}{% block description %}Something went wrong with this request.{% endblock %}{% block content %}<h1>{{ heading }}</h1><p>{{ detail }}</p><a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">Go to dashboard</a>{% endblock %}

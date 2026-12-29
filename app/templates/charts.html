@@ -1,0 +1,10 @@
+<div class="row g-3 mt-2">{% for id, type, title, labels, data in charts %}<div class="{{ 'col-12' if id == 'trend' else 'col-md-6' }}"><div class="panel p-3"><h2 class="h6">{{ title }}</h2>
+{% if labels %}<canvas id="{{ id }}" role="img" aria-label="{{ title }}"></canvas>{% else %}<p class="mb-0">No data yet.</p>{% endif %}</div></div>{% endfor %}</div>
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script>
+for (const [id, type, , labels, data] of {{ charts|tojson }}) {
+  const el = document.getElementById(id);
+  if (el) new Chart(el, {type, data: {labels, datasets: [{data, borderColor: "#14558f", backgroundColor: "#14558f"}]},
+    options: {animation: false, plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true}}}});
+}
+</script>

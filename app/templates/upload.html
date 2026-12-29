@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Import readings{% endblock %}{% block description %}Upload and preview smart meter readings.{% endblock %}{% block content %}
+<h1>Import readings</h1>
+<ol class="steps"><li class="{{ 'done' if preview else 'now' }}">1. Choose a file</li><li class="{{ 'now' if preview }}">2. Check the preview</li><li>3. Import and analyse</li></ol>
+<form method="post" enctype="multipart/form-data" class="panel pad"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><label class="w-100">CSV with CONS_NO, then one column per day (kWh). Up to 1,000 consumers and 60 MB.<input class="drop my-3" type="file" name="file" accept=".csv" required></label><p class="small" id="chosen">Drag a CSV file onto the box, or choose one.</p>
+<button class="btn btn-primary">Preview file</button> <a class="ms-3" href="{{ url_for('data.template') }}">Download template</a></form>
+{% if preview %}<section class="panel mt-3"><h2>{{ preview.consumers }} consumers, {{ preview.readings }} readings</h2><p class="pad mb-0">{{ preview.missing }} empty cells will not be stored. {{ preview.unknown }} consumers are not registered.</p>
+<form method="post" action="{{ url_for('data.confirm') }}" class="pad"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><label class="d-block mb-3"><input type="checkbox" name="register" value="1" checked> Register unknown consumers (details marked “Not provided”, category Domestic)</label><button class="btn btn-primary">Import and analyse</button></form><p class="pad py-0 small mb-1">First {{ preview.rows|length }} consumers</p><table class="table"><tr><th>Consumer</th><th>Period</th><th>Average daily kWh</th><th>Missing days</th></tr>{% for r in preview.rows %}<tr><td title="{{ r.no }}">{{ r.no|short }}</td><td>{{ r.first|day }} to {{ r.last|day }}</td><td>{{ '%.2f'|format(r.mean) }}</td><td>{{ r.missing }}</td></tr>{% endfor %}</table></section>{% endif %}
+<script>const inp = document.querySelector("input.drop"), note = document.getElementById("chosen");
+const show = () => { if (inp.files[0]) note.textContent = "Selected: " + inp.files[0].name; };
+inp.addEventListener("change", show);
+for (const ev of ["dragover","drop"]) inp.addEventListener(ev, e => { e.preventDefault(); inp.style.borderColor = ev === "drop" ? "" : "#2563eb"; if (ev === "drop") { inp.files = e.dataTransfer.files; show(); } });</script>
+{% endblock %}

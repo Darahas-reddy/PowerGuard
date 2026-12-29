@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Case {{ c.id }}{% endblock %}{% block description %}Investigation status, notes and field verification.{% endblock %}{% block content %}<h1>Case {{ c.id }}, consumer {{ c.consumer_no[:8] }}</h1>
+<p><a href="{{ url_for('main.consumer', cid=c.consumer_id) }}">Consumer {{ c.consumer_no }}</a>: {{ c.message }} ({{ c.risk_level }}). Theft probability {{ '%.2f'|format(c.probability) }}, anomaly score {{ '%.2f'|format(c.anomaly_score) }}. A prediction is not proof of theft.</p>
+{% set order = {'Pending Review':0,'Under Investigation':1,'Confirmed':2,'Not Confirmed':2,'Closed':3} %}{% set at = order[c.status] %}
+<ol class="steps">{% for label in ['Pending Review', 'Under Investigation', c.status if at == 2 else 'Field result', 'Closed'] %}<li class="{{ 'now' if loop.index0 == at else ('done' if loop.index0 < at) }}">{{ label }}</li>{% endfor %}</ol>
+<p>Status: <strong>{{ c.status }}</strong></p>
+{% if c.notes %}<h2 class="h6">Investigation notes</h2><pre class="panel p-2" style="white-space:pre-wrap">{{ c.notes }}</pre>{% endif %}
+<div class="row g-3"><div class="col-lg-5">{% if session.role == 'admin' and c.status != 'Closed' %}<form method="post" class="panel narrow"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label class="form-label w-100">Assigned to<select class="form-select" name="assigned_to">{% for s in staff %}<option value="{{ s.id }}" {{ 'selected' if s.id == (c.assigned_to or session.uid) }}>{{ s.username }}</option>{% endfor %}</select></label>
+{% if c.status != 'Pending Review' %}<label class="form-label w-100">Field verification result{{ ' (required for the next step)' if c.status == 'Under Investigation' }}<textarea class="form-control" name="field_result" maxlength="2000">{{ request.form.get('field_result', c.field_result or '') }}</textarea></label>{% endif %}
+<label class="form-label w-100">Note{{ ' (required to close without investigating)' if c.status == 'Pending Review' }}<textarea class="form-control" name="note" maxlength="2000">{{ request.form.get('note', '') }}</textarea></label>
+<p class="fw-bold mb-2">Next step</p><div class="d-flex flex-wrap gap-2">
+{% set labels = {'Under Investigation':'Start investigation','Confirmed':'Mark as Confirmed','Not Confirmed':'Mark as Not Confirmed','Closed':'Close case'} %}
+{% for o in options[1:] %}<button class="btn {{ 'btn-outline-secondary' if o == 'Closed' and c.status == 'Pending Review' else 'btn-primary' }}" name="status" value="{{ o }}">{{ labels[o] }}</button>{% endfor %}
+<button class="btn btn-link px-0 w-100 text-start" name="status" value="{{ c.status }}">Save without changing status</button></div></form>
+{% elif c.field_result %}<h2 class="h6">Field verification result</h2><p>{{ c.field_result }}</p>{% endif %}
+</div><div class="col-lg-7"><section class="panel"><h2>Why this consumer was raised</h2><div class="pad"><ul>{% for n, v in factors %}<li>{{ n|capitalize }} {{ 'raised' if v > 0 else 'lowered' }} the model score ({{ '%+.2f'|format(v) }})</li>{% else %}<li>No stored explanation.</li>{% endfor %}
+<li>{{ '%.0f'|format(gap.share) }}% of days have no reading; longest gap {{ gap.longest }} days.</li>{% for x in changes %}<li>Average use changed {{ '%+.0f'|format(x.percent) }}% in {{ x.month }}.</li>{% endfor %}</ul></div></section>
+</div></div>
+<section class="panel mt-3"><h2>Case history</h2><table class="table"><tr><th>Time</th><th>By</th><th>Action</th></tr>{% for e in log %}<tr><td>{{ e.t|day(true) }}</td><td>{{ e.username or 'System' }}</td><td>{{ e.action.split(': ', 1)[-1] if e.action.startswith('Alert') else 'Case opened' }}</td></tr>{% else %}<tr><td colspan="3">No changes yet.</td></tr>{% endfor %}</table></section>
+{% endblock %}

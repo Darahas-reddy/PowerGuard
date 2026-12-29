@@ -1,0 +1,2 @@
+<div class="panel"><table class="table"><tr><th>Consumer</th><th>Risk</th><th>Main factors in the score</th><th>Observed in readings</th><th>Status</th></tr>
+{% for r in rows %}<tr><td><a href="{{ url_for('main.consumer', cid=r.id) }}" title="{{ r.consumer_no }}">{{ r.consumer_no|short }}</a></td><td><span class="tag lv-{{ r.risk_level }}">{{ r.risk_score|int }} {{ r.risk_level }}</span></td><td>{{ r.reason }}</td><td>{{ r.observed or 'No sharp drop' }}{% if r.unusual %}, unusual pattern{% endif %}</td><td>{{ r.status }}</td></tr>{% endfor %}</table></div>

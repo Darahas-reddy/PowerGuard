@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block title %}Analytics{% endblock %}{% block description %}Charts of the uploaded electricity consumption data.{% endblock %}{% block content %}
+<h1>Analytics</h1><form class="d-flex flex-wrap gap-2 align-items-end mb-3"><label>From<input class="form-control" type="date" name="start" value="{{ start }}"></label><label>To<input class="form-control" type="date" name="end" value="{{ end }}"></label><button class="btn btn-primary">Apply</button><a href="{{ url_for('main.analytics_page') }}">Show all</a></form>{% if not d %}<p class="panel pad">No readings to show for this period. <a href="{{ url_for('data.upload') }}">Upload a file</a> to see charts.</p>{% else %}
+<p>Uploaded readings from {{ d.span.a|day }} to {{ d.span.b|day }}.</p>
+<div class="row g-3 mb-3">{% for label, value in d.tiles %}<div class="col-6 col-lg-3"><div class="panel pad h-100">{{ label }}<strong class="d-block fs-3">{{ value }}</strong></div></div>{% endfor %}</div>
+<p class="small">Click a chart to enlarge it and change its type.</p>
+<div class="row g-3">{% for id, type, title, labels, values in d.charts %}<div class="{{ 'col-12' if id == 'monthly' else 'col-lg-6' }}"><section class="panel h-100 zoomable" data-chart="{{ id }}" tabindex="0" aria-label="{{ title }}. Press Enter to enlarge"><h2 class="d-flex justify-content-between gap-2">{{ title }}</h2><div class="pad chartbox"><canvas id="{{ id }}" role="img" aria-label="{{ title }}"></canvas></div></section></div>{% endfor %}</div>
+<dialog id="zoom" aria-labelledby="zoomTitle"><div class="d-flex flex-wrap align-items-center gap-2 mb-2"><strong class="me-auto" id="zoomTitle"></strong><label class="d-flex align-items-center gap-2">Chart type<select class="form-select w-auto" id="zoomType"></select></label><button type="button" class="btn btn-primary" id="zoomClose">Close</button></div><div class="zoombox"><canvas id="zoomCanvas"></canvas></div></dialog>
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script>
+const charts = Object.fromEntries({{ d.charts|tojson }}.map(([id, type, title, labels, data]) => [id, {type, title, labels, data}]));
+const colours = ["#2563eb","#10b981","#f59e0b","#ef4444","#8b5cf6","#06b6d4","#ec4899","#84cc16","#f97316","#64748b","#14b8a6","#6366f1"];
+const names = {line: "Line", bar: "Bar", doughnut: "Doughnut", pie: "Pie", polarArea: "Polar area", radar: "Radar"};
+const choices = {monthly: ["line","bar"], cover: ["line","bar"], spread: ["doughnut","pie","bar","polarArea"], week: ["radar","bar","line","polarArea"], season: ["polarArea","radar","bar","line"], top: ["bar","doughnut","pie"]};
+function config(id, type) {
+  const c = charts[id], round = ["doughnut","pie","polarArea"].includes(type), flat = id === "top" && type === "bar";
+  const fill = round ? colours : type === "bar" ? "#2563eb" : "#2563eb33";
+  const options = {animation: false, maintainAspectRatio: false, plugins: {legend: {display: round, position: "right"}}};
+  if (type === "bar" || type === "line") { options.indexAxis = flat ? "y" : "x"; options.scales = {[flat ? "x" : "y"]: {beginAtZero: true}}; }
+  if (type === "radar" || type === "polarArea") options.scales = {r: {beginAtZero: true}};
+  if (flat) options.scales.y = {ticks: {autoSkip: false}};
+  if (id === "top") options.onClick = (e, hits, chart) => { if (chart.canvas.id === "zoomCanvas" && hits.length) location.href = "/consumers/" + {{ d.top_ids|tojson }}[hits[0].index]; };
+  return {type, data: {labels: c.labels, datasets: [{label: c.title, data: c.data, backgroundColor: fill, borderColor: round ? "#fff" : "#2563eb", fill: true}]}, options};
+}
+for (const id in charts) new Chart(document.getElementById(id), config(id, charts[id].type));
+const zoom = document.getElementById("zoom"), select = document.getElementById("zoomType");
+let current, big;
+const draw = () => { if (big) big.destroy(); big = new Chart(document.getElementById("zoomCanvas"), config(current, select.value)); };
+for (const panel of document.querySelectorAll(".zoomable")) panel.addEventListener("click", () => {
+  current = panel.dataset.chart;
+  document.getElementById("zoomTitle").textContent = charts[current].title;
+  select.replaceChildren(...choices[current].map(t => new Option(names[t], t)));
+  zoom.showModal(); draw();
+});
+for (const panel of document.querySelectorAll(".zoomable")) panel.addEventListener("keydown", e => { if (e.key === "Enter") panel.click(); });
+select.addEventListener("change", draw);
+document.getElementById("zoomClose").addEventListener("click", () => zoom.close());
+</script>{% endif %}{% endblock %}

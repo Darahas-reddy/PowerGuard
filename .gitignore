@@ -1,0 +1,5 @@
+.env
+__pycache__/
+ml/saved_models/*
+datasets/*.csv
+instance/
